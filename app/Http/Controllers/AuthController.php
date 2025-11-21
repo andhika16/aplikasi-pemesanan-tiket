@@ -9,6 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+
+
     // REGISTER
     public function register(Request $request)
     {
