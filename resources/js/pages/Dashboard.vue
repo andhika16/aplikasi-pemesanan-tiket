@@ -30,7 +30,7 @@
       <!-- Content -->
       <div v-else>
         <!-- Welcome Card -->
-        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl shadow-lg p-8 mb-8 text-white">
+        <div class="bg-linear-to-r from-indigo-500 to-purple-600 rounded-2xl shadow-lg p-8 mb-8 text-white">
           <div class="flex items-center gap-4">
             <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
               <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -196,10 +196,12 @@
       </div>
     </main>
   </div>
+
 </template>
 
 <script>
 import axios from 'axios';
+
 
 export default {
   data() {
@@ -211,14 +213,22 @@ export default {
 
   async mounted() {
     try {
-      const response = await axios.get('/api/register');
+      const response = await axios.get('/api/me', {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`
+        }
+      });
+
       this.user = response.data;
+
     } catch (error) {
       console.error('Error fetching user:', error);
-      // Redirect ke login jika unauthorized
+
       if (error.response?.status === 401) {
+        localStorage.removeItem('auth_token');
         window.location.href = '/login';
-    }
+      }
+
     } finally {
       this.loading = false;
     }
