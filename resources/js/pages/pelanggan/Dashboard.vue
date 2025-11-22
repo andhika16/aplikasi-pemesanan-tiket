@@ -235,15 +235,22 @@ export default {
   },
 
   methods: {
-    async handleLogout() {
-      try {
-        await axios.post('/api/logout');
-        localStorage.removeItem('auth_token');
-        window.location.href = '/login';
-      } catch (error) {
-        console.error('Logout error:', error);
-      }
-    }
+   async handleLogout() {
+  try {
+    const token = localStorage.getItem('auth_token');
+    await axios.post('/api/logout', {}, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+    localStorage.removeItem('auth_token');
+    window.location.href = '/login';
+  } catch (error) {
+    console.error('Logout error:', error);
+  }
+}
+
+
   }
 };
 </script>

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
+use Illuminate\Http\Request;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\TravelScheduleController;
@@ -10,46 +10,53 @@ use App\Http\Controllers\UserController;
 
 /*
 |--------------------------------------------------------------------------
-| Public Routes (Tanpa Auth)
+| Public Routes (Tanpa Login)
 |--------------------------------------------------------------------------
 */
-
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login',    [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login']);
 
 /*
 |--------------------------------------------------------------------------
 | Protected Routes (Wajib Login Sanctum)
 |--------------------------------------------------------------------------
 */
-
 Route::middleware('auth:sanctum')->group(function () {
 
-    // Logout
+    //  Route::get('/testing', [AuthController::class, 'testing']);
+    // Logout user/admin
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Ambil user yang sedang login
-    Route::get('/me', function () {
-        return auth()->user();
+    // Ambil user login (untuk dashboard user)
+    Route::get('/me', function (Request $request) {
+        return response()->json($request->user());
     });
 
     /*
     |--------------------------------------------------------------------------
-    | User Routes (Penumpang)
+    | Route Penumpang (User Biasa)
     |--------------------------------------------------------------------------
     */
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);
-
     Route::post('/payments', [PaymentController::class, 'store']);
 
-
+    Route::get('/testing', [AuthController::class, 'testing']);
     /*
     |--------------------------------------------------------------------------
-    | Admin Routes (Khusus Admin)
+    | Route Admin
     |--------------------------------------------------------------------------
     */
-    Route::middleware('admin')->group(function () {
+    Route::prefix('admin')->middleware('admin')->group(function () {
+
+        // Dashboard admin – Ambil data admin yang login
+        Route::get('/me', function () {
+            return auth()->user();
+        });
+        // Route::get('/testing', [AuthController::class, 'testing']);
+
+        // Statistik untuk dashboard admin
+        Route::get('/stats', [AuthController::class, 'stats']);
 
         // CRUD Jadwal Travel
         Route::get('/schedules', [TravelScheduleController::class, 'index']);
@@ -60,11 +67,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // Konfirmasi Pembayaran
         Route::post('/payments/confirm/{id}', [PaymentController::class, 'confirm']);
 
-        // Daftar user untuk dashboard admin
+        // Kelola Pengguna
         Route::get('/users', [UserController::class, 'index']);
-
-        // Update role user
         Route::put('/users/{id}/role', [UserController::class, 'updateRole']);
     });
-
 });

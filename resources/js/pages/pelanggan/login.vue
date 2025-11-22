@@ -115,28 +115,25 @@
     </div>
   </div>
 </template>
-
 <script>
 export default {
-  name: 'login',
+  name: 'LoginPage',
   data() {
     return {
       formData: {
         email: '',
         password: '',
-        remember: false
       },
       errors: {},
       showPassword: false,
       loading: false,
-      generalError: ''
-    }
+      generalError: '',
+    };
   },
+
   methods: {
     clearError(field) {
-      if (this.errors[field]) {
-        this.$delete(this.errors, field);
-      }
+      if (this.errors[field]) delete this.errors[field];
       this.generalError = '';
     },
 
@@ -151,8 +148,6 @@ export default {
 
       if (!this.formData.password) {
         newErrors.password = 'Password wajib diisi';
-      } else if (this.formData.password.length < 6) {
-        newErrors.password = 'Password minimal 6 karakter';
       }
 
       this.errors = newErrors;
@@ -167,50 +162,50 @@ export default {
       this.loading = true;
 
       try {
-        // API call ke Laravel backend
         const response = await fetch('/api/login', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
           },
           body: JSON.stringify(this.formData)
         });
 
         const data = await response.json();
 
-        if (response.ok) {
-          // Login berhasil
-          console.log('Login berhasil:', data);
-
-          // Simpan token jika menggunakan Laravel Sanctum
-          if (data.token) {
-            localStorage.setItem('auth_token', data.token);
-          }
-
-          // Redirect ke dashboard atau halaman lain
-          this.$router.push('/dashboard');
-          alert('Login berhasil!');
-
-        } else {
-          // Handle error dari Laravel
-          if (data.errors) {
-            this.errors = data.errors;
-          } else {
-            this.generalError = data.message || 'Login gagal. Silakan coba lagi.';
-          }
+        if (!response.ok) {
+          this.generalError = data.message || 'Login gagal.';
+          this.errors = data.errors || {};
+          return;
         }
+
+        // ===== LOGIN SUCCESS =====
+        console.log('Login sukses:', data);
+
+        // Simpan user
+        localStorage.setItem("auth_user", JSON.stringify(data.user));
+        
+        // Admin → simpan token admin
+        if (data.user.role === 'admin') {
+          localStorage.setItem("admin_token", data.token);
+          return this.$router.push("/admin");
+        }
+
+        // Penumpang → simpan token biasa
+        localStorage.setItem("auth_token", data.token);
+        this.$router.push("/dashboard");
+
       } catch (error) {
-        this.generalError = 'Terjadi kesalahan. Silakan coba lagi.';
-        console.error('Login error:', error);
+        console.error("Login error:", error);
+        this.generalError = "Terjadi kesalahan saat login.";
       } finally {
         this.loading = false;
       }
-    }
-  }
-}
+    },
+  },
+};
 </script>
+
 
 <style scoped>
 /* Tambahkan custom styles jika diperlukan */
