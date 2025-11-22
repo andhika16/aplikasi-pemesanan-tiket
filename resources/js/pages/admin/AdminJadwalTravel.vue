@@ -97,7 +97,7 @@ export default {
   methods: {
     async fetchSchedules() {
       const token = localStorage.getItem('auth_token');
-      const res = await axios.get('/api/schedules', {
+      const res = await axios.get('/api/admin/schedules', {
         headers: { Authorization: `Bearer ${token}` }
       });
       this.schedules = res.data.data;
@@ -105,7 +105,7 @@ export default {
 
     async createSchedule() {
       const token = localStorage.getItem('auth_token');
-      await axios.post('/api/schedules', this.form, {
+      await axios.post('/api/admin/schedules', this.form, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -126,7 +126,7 @@ export default {
 
       if (!confirm('Yakin ingin menghapus jadwal ini?')) return;
 
-      await axios.delete(`/api/schedules/${id}`, {
+      await axios.delete(`/api/admin/schedules/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

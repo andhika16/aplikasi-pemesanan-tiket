@@ -14,10 +14,6 @@ public function me(Request $request)
 {
     return $request->user();
 }
-public function testing()
-{
-    return ["message" => "Hello World"];
-}
 
 public function stats()
 {
@@ -27,7 +23,7 @@ public function stats()
         'orders' => \App\Models\Order::count()
     ]);
 }
-    // REGISTER
+   
     public function register(Request $request)
     {
         $request->validate([
@@ -81,7 +77,6 @@ public function stats()
 }
 
 
-    // LOGOUT
     public function logout(Request $request)
     {
         // hapus token yang sedang dipakai

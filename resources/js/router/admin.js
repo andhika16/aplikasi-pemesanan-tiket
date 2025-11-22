@@ -9,7 +9,7 @@ export default [
         meta: { requiresAuth: true, role: 'admin' },
     },
     {
-        path: '/admin/schedules',
+        path: '/admin/travel',
         component: AdminJadwalTravel,
         meta: { requiresAuth: true, role: 'admin' },
     },

@@ -7,7 +7,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\TravelScheduleController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
-
+use App\Http\Middleware\AdminMiddleware;
 /*
 |--------------------------------------------------------------------------
 | Public Routes (Tanpa Login)
@@ -41,13 +41,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::post('/payments', [PaymentController::class, 'store']);
 
-    Route::get('/testing', [AuthController::class, 'testing']);
     /*
     |--------------------------------------------------------------------------
     | Route Admin
     |--------------------------------------------------------------------------
     */
-    Route::prefix('admin')->middleware('admin')->group(function () {
+    Route::prefix('admin')->middleware(AdminMiddleware::class)->group(function () {
 
         // Dashboard admin – Ambil data admin yang login
         Route::get('/me', function () {

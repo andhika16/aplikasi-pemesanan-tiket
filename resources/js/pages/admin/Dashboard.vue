@@ -24,7 +24,7 @@
     <main class="flex-1 p-10">
       <h1 class="text-2xl font-bold mb-4">Selamat datang, {{ admin?.name }}</h1>
 
-      <!-- <div class="grid grid-cols-3 gap-6">
+       <div class="grid grid-cols-3 gap-6">
 
         <div class="card">
           <h3 class="title">Total Pengguna</h3>
@@ -41,7 +41,7 @@
           <p class="number">{{ stats.orders }}</p>
         </div>
 
-      </div> -->
+      </div>
     </main>
   </div>
 </template>
@@ -68,8 +68,11 @@ export default {
       return this.$router.push("/admin/login");
     }
 
+    // Cek admin, jika gagal dan status 401 baru logout,
+    // Jika error lain, tampilkan pesan error tanpa auto-logout
     await this.fetchAdmin();
-    await this.fetchStats();
+    // Jika ingin statistik diaktifkan lagi, aktifkan baris di bawah
+    // await this.fetchStats();
   },
 
   methods: {
@@ -80,30 +83,32 @@ export default {
         const res = await axios.get("/api/admin/me", {
           headers: { Authorization: `Bearer ${token}` },
         });
-
         this.admin = res.data;
       } catch (error) {
         console.error("Error memuat admin:", error);
-        this.logout();
+        // Hanya logout jika error karena token expired/invalid
+        if (error.response && error.response.status === 401) {
+          this.logout();
+        }
       }
     },
 
-    // async fetchStats() {
-    //   const token = localStorage.getItem("admin_token");
+    async fetchStats() {
+      const token = localStorage.getItem("admin_token");
 
-    //   try {
-    //     const res = await axios.get("/api/admin/stats", {
-    //       headers: { Authorization: `Bearer ${token}` },
-    //     });
-
-    //     this.stats = res.data;
-    //   } catch (error) {
-    //     console.error("Gagal mengambil statistik:", error);
-    //     if (error.response && error.response.status === 401) {
-    //       this.logout();
-    //     }
-    //   }
-    // },
+      try {
+        const res = await axios.get("/api/admin/stats", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        this.stats = res.data;
+      } catch (error) {
+        console.error("Gagal mengambil statistik:", error);
+        // Hanya logout jika 401 (token invalid), error lain cukup tampilkan pesan
+        if (error.response && error.response.status === 401) {
+          this.logout();
+        }
+      }
+    },
 
     logout() {
       localStorage.removeItem("admin_token");
@@ -115,31 +120,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.menu {
-  padding: 10px;
-  border-radius: 6px;
-  background: #f5f5f5;
-  text-decoration: none;
-}
-.menu:hover {
-  background: #e5e5e5;
-}
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 10px;
-  text-align: center;
-  box-shadow: 0 0 10px rgba(0,0,0,0.1);
-}
-.title {
-  font-size: 16px;
-  color: #666;
-}
-.number {
-  font-size: 28px;
-  font-weight: bold;
-  margin-top: 10px;
-}
-</style>

@@ -184,7 +184,7 @@ export default {
 
         // Simpan user
         localStorage.setItem("auth_user", JSON.stringify(data.user));
-        
+
         // Admin → simpan token admin
         if (data.user.role === 'admin') {
           localStorage.setItem("admin_token", data.token);
