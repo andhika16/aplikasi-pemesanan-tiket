@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import Login from '../pages/Login.vue';
-import Register from '../pages/Register.vue';
-import Dashboard from '../pages/Dashboard.vue';
-import Booking from '../pages/Booking.vue';
-import TravelTiket from '../pages/TravelTiket.vue';
+import Login from '../pages/pelanggan/login.vue';
+import Register from '../pages/pelanggan/register.vue';
+import Dashboard from '../pages/pelanggan/Dashboard.vue';
+import Booking from '../pages/pelanggan/Booking.vue';
+import TravelTiket from '../pages/pelanggan/TravelTiket.vue';
 const routes = [
     { path: '/', redirect: '/login' },
     { path: '/login', component: Login },
