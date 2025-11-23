@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\TravelSchedule;
@@ -7,10 +6,24 @@ use Illuminate\Http\Request;
 
 class TravelScheduleController extends Controller
 {
-    // List jadwal (untuk user)
+    // List jadwal (untuk user/guest)
     public function index()
     {
         return TravelSchedule::orderBy('tanggal_berangkat', 'ASC')->get();
+    }
+
+    // Detail jadwal (untuk halaman booking)
+    public function show($id)
+    {
+        $schedule = TravelSchedule::find($id);
+
+        if (!$schedule) {
+            return response()->json([
+                'message' => 'Jadwal tidak ditemukan'
+            ], 404);
+        }
+
+        return response()->json($schedule);
     }
 
     // Admin tambah jadwal

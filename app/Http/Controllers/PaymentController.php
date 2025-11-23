@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\Order;
@@ -14,8 +13,8 @@ class PaymentController extends Controller
     {
         $request->validate([
             'order_id' => 'required|exists:orders,id',
-            'metode_pembayaran' => 'required',
-            'bukti_transfer' => 'nullable|image|max:2048'
+            'metode_pembayaran' => 'required|string',
+            'bukti_transfer' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048'
         ]);
 
         $path = null;
@@ -28,8 +27,15 @@ class PaymentController extends Controller
             'order_id' => $request->order_id,
             'metode_pembayaran' => $request->metode_pembayaran,
             'bukti_transfer' => $path,
-            'status' => 'menunggu konfirmasi'
+            'status' => 'waiting' // Gunakan status konsisten (waiting)
         ]);
+
+        // opsional: update status pembayaran di order
+        $order = Order::find($request->order_id);
+        if ($order) {
+            $order->status_pembayaran = 'menunggu_konfirmasi';
+            $order->save();
+        }
 
         return response()->json([
             'message' => 'Bukti pembayaran berhasil dikirim.',
@@ -41,13 +47,15 @@ class PaymentController extends Controller
     public function confirm($id)
     {
         $payment = Payment::findOrFail($id);
-        $payment->status = 'berhasil';
+        $payment->status = 'completed';
         $payment->save();
 
         // Ubah status order
-        $payment->order->update([
-            'status_pembayaran' => 'lunas'
-        ]);
+        if ($payment->order) {
+            $payment->order->update([
+                'status_pembayaran' => 'completed'
+            ]);
+        }
 
         return response()->json(['message' => 'Pembayaran dikonfirmasi.']);
     }

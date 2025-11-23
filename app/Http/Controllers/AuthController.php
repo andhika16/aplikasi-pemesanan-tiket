@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\User;
@@ -9,21 +8,24 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    // Data user yang sedang login
+    public function me(Request $request)
+    {
+        return $request->user();
+    }
 
-public function me(Request $request)
-{
-    return $request->user();
-}
+    // Statistik untuk dashboard admin
+    public function stats()
+    {
+        return [
+            'users'    => \App\Models\User::count(),
+            'travel'   => \App\Models\TravelSchedule::count(),
+            'orders'   => \App\Models\Order::count(),
+            'payments' => \App\Models\Payment::where('status', 'completed')->count()
+        ];
+    }
 
-public function stats()
-{
-    return response()->json([
-        'users' => \App\Models\User::count(),
-        'travel' => \App\Models\TravelSchedule::count(),
-        'orders' => \App\Models\Order::count()
-    ]);
-}
-   
+    // Registrasi user baru (admin/penumpang)
     public function register(Request $request)
     {
         $request->validate([
@@ -42,44 +44,44 @@ public function stats()
 
         return response()->json([
             'message' => 'Registrasi berhasil',
-            'user' => $user
+            'user'    => $user
         ]);
     }
 
-    // LOGIN
-  public function login(Request $request)
-{
-    $request->validate([
-        'email'    => 'required|email',
-        'password' => 'required'
-    ]);
+    // Login user
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required'
+        ]);
 
-    $user = User::where('email', $request->email)->first();
+        $user = User::where('email', $request->email)->first();
 
-    if (! $user || ! Hash::check($request->password, $user->password)) {
-        throw ValidationException::withMessages([
-            'email' => ['Email atau password salah'],
+        if (! $user || ! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['Email atau password salah'],
+            ]);
+        }
+
+        // Penamaan token sesuai role
+        $tokenName = $user->role === 'admin' ? 'admin_token' : 'auth_token';
+
+        // Buat token SPAtoken
+        $token = $user->createToken($tokenName)->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login berhasil',
+            'token'   => $token,
+            'role'    => $user->role,
+            'user'    => $user
         ]);
     }
 
-    // Cek role
-    $tokenName = $user->role === 'admin' ? 'admin_token' : 'auth_token';
-
-    // Generate token sesuai role
-    $token = $user->createToken($tokenName)->plainTextToken;
-
-    return response()->json([
-        'message' => 'Login berhasil',
-        'token'   => $token,
-        'role'    => $user->role,
-        'user'    => $user
-    ]);
-}
-
-
+    // Logout user
     public function logout(Request $request)
     {
-        // hapus token yang sedang dipakai
+        // Hapus token yang dipakai untuk sesi ini
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([

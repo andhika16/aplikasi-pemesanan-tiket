@@ -1,73 +1,70 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\TravelScheduleController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\AdminMiddleware;
-/*
-|--------------------------------------------------------------------------
-| Public Routes (Tanpa Login)
-|--------------------------------------------------------------------------
-*/
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
 
-/*
-|--------------------------------------------------------------------------
-| Protected Routes (Wajib Login Sanctum)
-|--------------------------------------------------------------------------
-*/
+// ------------------------------
+// PUBLIC ROUTES (tanpa login)
+// ------------------------------
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login',    [AuthController::class, 'login']);
+
+Route::get('/schedules',       [TravelScheduleController::class, 'index']);
+Route::get('/schedules/{id}',  [TravelScheduleController::class, 'show']);
+
+// ------------------------------
+// PROTECTED ROUTES (butuh login)
+// ------------------------------
 Route::middleware('auth:sanctum')->group(function () {
 
-    //  Route::get('/testing', [AuthController::class, 'testing']);
-    // Logout user/admin
+    // Auth
     Route::post('/logout', [AuthController::class, 'logout']);
-
-    // Ambil user login (untuk dashboard user)
     Route::get('/me', function (Request $request) {
-        return response()->json($request->user());
+        return $request->user();
     });
 
-    /*
-    |--------------------------------------------------------------------------
-    | Route Penumpang (User Biasa)
-    |--------------------------------------------------------------------------
-    */
+    // --------------------------
+    // PENUMPANG/USER ROUTES
+    // --------------------------
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);
+
+    Route::post('/orders/{orderId}/payment-confirm', [OrderController::class, 'paymentConfirm']);
+    Route::get('/orders/{orderId}/invoice', [OrderController::class, 'invoice']);
+
     Route::post('/payments', [PaymentController::class, 'store']);
 
-    /*
-    |--------------------------------------------------------------------------
-    | Route Admin
-    |--------------------------------------------------------------------------
-    */
+    // --------------------------
+    // ADMIN ROUTES
+    // --------------------------
     Route::prefix('admin')->middleware(AdminMiddleware::class)->group(function () {
-
-        // Dashboard admin – Ambil data admin yang login
+        // Admin Authentication/Profile
         Route::get('/me', function () {
             return auth()->user();
         });
-        // Route::get('/testing', [AuthController::class, 'testing']);
-
         // Statistik untuk dashboard admin
         Route::get('/stats', [AuthController::class, 'stats']);
 
-        // CRUD Jadwal Travel
-        Route::get('/schedules', [TravelScheduleController::class, 'index']);
+        // CRUD Jadwal Travel (admin only)
         Route::post('/schedules', [TravelScheduleController::class, 'store']);
         Route::put('/schedules/{id}', [TravelScheduleController::class, 'update']);
         Route::delete('/schedules/{id}', [TravelScheduleController::class, 'destroy']);
 
-        // Konfirmasi Pembayaran
-        Route::post('/payments/confirm/{id}', [PaymentController::class, 'confirm']);
-
-        // Kelola Pengguna
+        // User Management (list dan update role pengguna)
         Route::get('/users', [UserController::class, 'index']);
         Route::put('/users/{id}/role', [UserController::class, 'updateRole']);
+
+        // List seluruh pesanan (admin)
+        Route::get('/orders', [OrderController::class, 'adminIndex']);
+
+        // Konfirmasi pembayaran oleh admin
+        Route::post('/payments/confirm/{id}', [PaymentController::class, 'confirm']);
     });
 });
