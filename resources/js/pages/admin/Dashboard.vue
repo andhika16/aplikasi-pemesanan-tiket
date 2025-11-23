@@ -1,21 +1,7 @@
 <template>
   <div class="flex min-h-screen bg-gray-100">
     <!-- Sidebar -->
-    <aside class="w-64 bg-white shadow-lg px-6 py-8">
-      <h2 class="text-xl font-bold mb-6">Admin Panel</h2>
-      <nav class="flex flex-col space-y-3">
-        <router-link to="/admin" class="menu">Dashboard</router-link>
-        <router-link to="/admin/users" class="menu">Daftar Pengguna</router-link>
-        <router-link to="/admin/travel" class="menu">Jadwal Travel</router-link>
-        <router-link to="/admin/orders" class="menu">Pemesanan</router-link>
-      </nav>
-      <button
-        class="mt-10 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-        @click="logout"
-      >
-        Logout
-      </button>
-    </aside>
+
 
     <!-- Main Content -->
     <main class="flex-1 p-10">
@@ -51,6 +37,7 @@
 import axios from "axios";
 
 export default {
+
   data() {
     return {
       admin: null,
