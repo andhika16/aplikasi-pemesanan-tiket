@@ -25,7 +25,7 @@
 
     <!-- Main Content -->
     <main class="flex-1 p-10">
-
+        <router-view/>
     </main>
   </div>
 </template>
