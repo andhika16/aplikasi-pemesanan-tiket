@@ -21,7 +21,7 @@ class AuthController extends Controller
             'users'    => \App\Models\User::count(),
             'travel'   => \App\Models\TravelSchedule::count(),
             'orders'   => \App\Models\Order::count(),
-            'payments' => \App\Models\Payment::where('status', 'completed')->count()
+            'payments' => \App\Models\Payment::where('status', 'berhasil')->count()
         ];
     }
 
