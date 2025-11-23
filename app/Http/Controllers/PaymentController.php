@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 class PaymentController extends Controller
 {
-    // User upload bukti transfer
+    // User upload bukti transfer: otomatis terkonfirmasi!
     public function store(Request $request)
     {
         $request->validate([
@@ -22,40 +22,39 @@ class PaymentController extends Controller
             $path = $request->file('bukti_transfer')->store('bukti-transfer', 'public');
         }
 
+        // Create payment: langsung status 'berhasil'
         $payment = Payment::create([
-            'order_id'          => $request->order_id,
-            'metode_pembayaran' => $request->metode_pembayaran,
-            'bukti_transfer'    => $path,
-            'status'            => 'menunggu konfirmasi', // harus sesuai migrasi enum
+            'order_id'           => $request->order_id,
+            'metode_pembayaran'  => $request->metode_pembayaran,
+            'bukti_transfer'     => $path,
+            'status'             => 'berhasil', // langsung berhasil, enum di migration harus ada!
         ]);
 
-        // update status pembayaran di order
+        // Update order: langsung jadi 'lunas'
         $order = Order::find($request->order_id);
         if ($order) {
-            $order->status_pembayaran = 'menunggu konfirmasi'; // konsisten!
+            $order->status_pembayaran = 'lunas'; // enum di migration orders harus ada!
             $order->save();
         }
 
         return response()->json([
-            'message' => 'Bukti pembayaran berhasil dikirim.',
+            'message' => 'Bukti pembayaran terkirim & otomatis terkonfirmasi.',
             'data'    => $payment
         ]);
     }
 
-    // Admin konfirmasi pembayaran
+    // Fungsi admin konfirmasi pembayaran bisa dipakai untuk kebutuhan manual, atau di-nonaktifkan jika tidak dipakai lagi
     public function confirm($id)
     {
         $payment = Payment::findOrFail($id);
-        $payment->status = 'berhasil';  // sesuai migrasi!
+        $payment->status = 'berhasil';
         $payment->save();
 
-        // update status order
         if ($payment->order) {
             $payment->order->update([
-                'status_pembayaran' => 'berhasil' // sesuaikan dengan field di tabel orders!
+                'status_pembayaran' => 'lunas'
             ]);
         }
-
         return response()->json(['message' => 'Pembayaran dikonfirmasi.']);
     }
 }

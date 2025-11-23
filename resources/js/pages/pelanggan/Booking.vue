@@ -145,32 +145,47 @@ export default {
       this.payment_file = file;
     },
     async konfirmasiPembayaran() {
-      if (!this.order?.id) return;
-      const token = localStorage.getItem("auth_token");
-      const formData = new FormData();
-      formData.append("payment_method", this.payment_method);
-      if (this.payment_file) formData.append("payment_proof", this.payment_file);
-        console.log(formData);
+  if (!this.order?.id) return;
+  const token = localStorage.getItem("auth_token");
+  const formData = new FormData();
 
-      try {
-        await axios.post(
-          `/api/orders/${this.order.id}/payment-confirm`,
-          formData,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "multipart/form-data",
-            },
-          }
-        );
-        this.message = "Pembayaran telah dikirim, tunggu konfirmasi admin.";
-        this.payment_file = null;
-        if (this.$refs.fileInput) this.$refs.fileInput.value = "";
-      } catch (error) {
-        this.message =
-          error.response?.data?.message || "Konfirmasi pembayaran gagal";
+  formData.append("order_id", this.order.id + "");
+  formData.append("metode_pembayaran", String(this.payment_method));
+  if (this.payment_file) formData.append("bukti_transfer", this.payment_file);
+
+  try {
+    await axios.post(
+      "/api/payments",
+      formData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        },
       }
-    },
+    );
+    this.message = "Pembayaran berhasil terkonfirmasi secara otomatis!"; // update pesan
+    this.payment_file = null;
+    if (this.$refs.fileInput) this.$refs.fileInput.value = "";
+    // Reload order status jika ingin update tampilan (opsional)
+    // Bisa tambahkan: this.refreshOrder();
+  } catch (error) {
+    this.message =
+      error.response?.data?.message || "Konfirmasi pembayaran gagal";
+  }
+},
+async refreshOrder() {
+  const token = localStorage.getItem("auth_token");
+  try {
+    const res = await axios.get(`/api/orders/${this.order.id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    this.order = res.data.data;
+  } catch (error) {
+    // bisa kosongkan atau tampilkan pesan gagal di sini
+  }
+},
+
     async getInvoice() {
       if (!this.order?.id) return;
       const token = localStorage.getItem("auth_token");

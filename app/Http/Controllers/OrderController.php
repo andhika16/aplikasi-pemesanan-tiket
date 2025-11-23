@@ -126,7 +126,7 @@ class OrderController extends Controller
 
         $payment = Payment::create([
             'order_id' => $order->id,
-          
+
             'metode_pembayaran' => $request->payment_method,
             'status' => 'menunggu_konfirmasi',
             'bukti_transfer' => $proof,
@@ -142,28 +142,25 @@ class OrderController extends Controller
     }
 
     // Ambil invoice pesanan
-    public function invoice($orderId)
-    {
-        $order = Order::with(['schedule', 'payment', 'user'])
-            ->where('user_id', Auth::id())
-            ->findOrFail($orderId);
+    // di OrderController.php
+public function invoice($orderId)
+{
+    $order = Order::with(['payment', 'schedule', 'user'])->findOrFail($orderId);
+    // Contoh data invoice sederhana
+    $invoice = [
+        'No. Invoice' => 'INV-' . str_pad($order->id, 5, '0', STR_PAD_LEFT),
+        'Nama Pemesan' => $order->user->name,
+        'Email' => $order->user->email,
+        'Tujuan' => $order->schedule->tujuan,
+        'Tanggal Berangkat' => $order->schedule->tanggal_berangkat,
+        'Jam Berangkat' => $order->schedule->jam_berangkat,
+        'Jumlah Tiket' => $order->jumlah_tiket,
+        'Metode Pembayaran' => optional($order->payment)->metode_pembayaran ?? '-',
+        'Status Pembayaran' => $order->status_pembayaran,
+        'Harga Tiket' => 'Rp ' . number_format($order->schedule->harga, 0, ',', '.'),
+        'Total Bayar' => 'Rp ' . number_format($order->jumlah_tiket * $order->schedule->harga, 0, ',', '.')
+    ];
+    return response()->json(['invoice' => $invoice]);
+}
 
-        if ($order->status_pembayaran !== 'completed') {
-            return response()->json([
-                'message' => 'Invoice hanya tersedia untuk pesanan yang telah dibayar'
-            ], 403);
-        }
-
-        return response()->json([
-            'invoice' => [
-                'order_id' => $order->id,
-                'user' => $order->user->name,
-                'tujuan' => $order->schedule->tujuan,
-                'tanggal_berangkat' => $order->schedule->tanggal_berangkat,
-                'jumlah_tiket' => $order->jumlah_tiket,
-                'total_bayar' => $order->jumlah_tiket * $order->schedule->harga,
-                'waktu_pesan' => $order->created_at,
-            ]
-        ]);
-    }
 }

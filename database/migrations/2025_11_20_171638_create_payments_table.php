@@ -9,19 +9,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('payments', function (Blueprint $table) {
-            $table->bigIncrements('id');
+    $table->bigIncrements('id');
+    $table->foreignId('order_id')->constrained('orders')->onDelete('cascade');
+    $table->string('metode_pembayaran')->nullable();
+    $table->string('bukti_transfer')->nullable();
 
-            // relasi ke orders
-            $table->foreignId('order_id')->constrained('orders')->onDelete('cascade');
+    // ENUM status pembayaran di payments
+    $table->enum('status', [
+        'menunggu konfirmasi',   // baru dibayar/user kirim bukti
+        'berhasil'               // admin sudah konfirmasi
+    ])->default('menunggu konfirmasi');
 
-            $table->string('metode_pembayaran')->nullable();
-            $table->string('bukti_transfer')->nullable();
+    $table->timestamps();
+});
 
-            $table->enum('status', ['menunggu konfirmasi', 'berhasil'])
-                ->default('menunggu konfirmasi');
-
-            $table->timestamps();
-        });
     }
 
     public function down(): void
