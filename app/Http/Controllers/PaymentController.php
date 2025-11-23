@@ -18,28 +18,27 @@ class PaymentController extends Controller
         ]);
 
         $path = null;
-
         if ($request->hasFile('bukti_transfer')) {
             $path = $request->file('bukti_transfer')->store('bukti-transfer', 'public');
         }
 
         $payment = Payment::create([
-            'order_id' => $request->order_id,
+            'order_id'          => $request->order_id,
             'metode_pembayaran' => $request->metode_pembayaran,
-            'bukti_transfer' => $path,
-            'status' => 'waiting' // Gunakan status konsisten (waiting)
+            'bukti_transfer'    => $path,
+            'status'            => 'menunggu konfirmasi', // harus sesuai migrasi enum
         ]);
 
-        // opsional: update status pembayaran di order
+        // update status pembayaran di order
         $order = Order::find($request->order_id);
         if ($order) {
-            $order->status_pembayaran = 'menunggu_konfirmasi';
+            $order->status_pembayaran = 'menunggu konfirmasi'; // konsisten!
             $order->save();
         }
 
         return response()->json([
             'message' => 'Bukti pembayaran berhasil dikirim.',
-            'data' => $payment
+            'data'    => $payment
         ]);
     }
 
@@ -47,13 +46,13 @@ class PaymentController extends Controller
     public function confirm($id)
     {
         $payment = Payment::findOrFail($id);
-        $payment->status = 'completed';
+        $payment->status = 'berhasil';  // sesuai migrasi!
         $payment->save();
 
-        // Ubah status order
+        // update status order
         if ($payment->order) {
             $payment->order->update([
-                'status_pembayaran' => 'completed'
+                'status_pembayaran' => 'berhasil' // sesuaikan dengan field di tabel orders!
             ]);
         }
 

@@ -11,6 +11,11 @@ class TravelScheduleController extends Controller
     {
         return TravelSchedule::orderBy('tanggal_berangkat', 'ASC')->get();
     }
+public function adminIndex(Request $request)
+{
+    // Untuk laporan, relasi orders dan relasi user (penumpang)
+    return TravelSchedule::with(['orders.user'])->get();
+}
 
     // Detail jadwal (untuk halaman booking)
     public function show($id)

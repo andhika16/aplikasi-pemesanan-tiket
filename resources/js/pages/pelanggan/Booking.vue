@@ -1,10 +1,9 @@
 <template>
-  <div
-    class="booking-page min-h-screen bg-gradient-to-br from-blue-50 via-slate-100 to-purple-100 flex items-center justify-center"
-  >
+  <div class="booking-page min-h-screen bg-gradient-to-br from-blue-50 via-slate-100 to-purple-100 flex items-center justify-center">
     <div class="bg-white rounded-2xl shadow-lg px-8 py-10 w-full max-w-md">
       <h2 class="text-2xl font-bold mb-4 text-blue-700">Pemesanan Tiket</h2>
 
+      <!-- DETAIL JADWAL -->
       <div v-if="schedule" class="mb-6 border-b pb-4">
         <p class="text-gray-700"><b>Tujuan:</b> {{ schedule.tujuan }}</p>
         <p class="text-gray-700"><b>Tanggal Berangkat:</b> {{ schedule.tanggal_berangkat }}</p>
@@ -15,43 +14,43 @@
             {{ schedule.kuota > 0 ? schedule.kuota : 'Habis' }}
           </span>
         </p>
+        <p class="text-gray-800 text-lg mt-2">Harga Tiket: <b>Rp {{ schedule.harga?.toLocaleString() }}</b></p>
       </div>
 
-      <form @submit.prevent="pesan" class="space-y-3">
-        <input
-          type="number"
-          min="1"
-          :max="schedule?.kuota || 1"
-          v-model="jumlah"
-          placeholder="Jumlah tiket"
-          class="block w-full px-4 py-2 border rounded-lg bg-slate-50 focus:ring focus:ring-blue-100 transition"
-          :disabled="!schedule || schedule.kuota < 1"
-        />
+      <!-- FORM PESAN TIKET: hanya 1 tiket, tidak bisa diubah -->
+      <form @submit.prevent="pesan" class="space-y-3 mb-4">
+        <div class="flex items-center gap-4">
+          <label class="text-sm font-medium">Jumlah Tiket:</label>
+         <input
+  type="number"
+  v-model="jumlah"
+  min="1"
+  max="1"
+  disabled
+  class="w-16 px-2 py-1 border rounded bg-slate-100 font-bold text-center"
+/>
+
+        </div>
         <button
           type="submit"
           class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition disabled:bg-gray-400 disabled:cursor-not-allowed"
-          :disabled="!schedule || schedule.kuota < 1 || jumlah < 1"
+          :disabled="!schedule || schedule.kuota < 1 || jumlah < 1 || order"
         >
           PESAN
         </button>
       </form>
-
-      <p
-        v-if="message"
-        class="mt-4 text-center text-sm font-medium"
-        :class="message.includes('berhasil') ? 'text-green-600' : 'text-red-500'"
-      >
+      <!-- MESSAGE -->
+      <p v-if="message" class="mt-2 text-center text-sm font-medium" :class="message.includes('berhasil') ? 'text-green-600' : 'text-red-500'">
         {{ message }}
       </p>
 
-      <!-- Pembayaran dan invoice -->
-      <div v-if="order" class="mt-4 space-y-2">
-        <!-- Input metode dan file bukti pembayaran -->
+      <!-- FORM PEMBAYARAN -->
+      <div v-if="order" class="mt-6 space-y-2">
+        <h3 class="text-base font-semibold text-gray-700 mb-2">Konfirmasi Pembayaran</h3>
         <form @submit.prevent="konfirmasiPembayaran" class="space-y-2">
-          <select
-            v-model="payment_method"
-            class="block w-full px-4 py-2 border rounded-lg bg-slate-50 focus:ring focus:ring-green-100 transition"
-          >
+          <select v-model="payment_method"
+            class="block w-full px-4 py-2 border rounded bg-slate-50 focus:ring focus:ring-green-100"
+            required>
             <option value="" disabled>Pilih Metode Pembayaran</option>
             <option v-for="method in paymentMethods" :key="method" :value="method">
               {{ method }}
@@ -62,24 +61,28 @@
             ref="fileInput"
             @change="onFileChange"
             accept="image/*,application/pdf"
-            class="block w-full px-4 py-2 border rounded-lg bg-slate-50 focus:ring focus:ring-green-100"
+            class="block w-full px-4 py-2 border rounded bg-slate-50 focus:ring focus:ring-green-100"
+            required
           />
-
           <button
             type="submit"
             class="w-full py-2 px-4 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg"
-            :disabled="!payment_method"
+            :disabled="!payment_method || !payment_file"
           >
             Konfirmasi Pembayaran
           </button>
         </form>
+      </div>
+
+      <!-- CETAK INVOICE -->
+      <div v-if="order" class="mt-4">
         <button
           @click="getInvoice"
           class="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg"
         >
           Cetak Invoice
         </button>
-        <p v-if="invoice" class="mt-2 text-xs bg-gray-50 p-2 rounded">{{ invoice }}</p>
+        <p v-if="invoice" class="mt-2 text-xs bg-gray-50 p-2 rounded whitespace-pre-line">{{ invoice }}</p>
       </div>
     </div>
   </div>
@@ -92,60 +95,27 @@ export default {
   data() {
     return {
       schedule: null,
-      jumlah: 1,
+      jumlah: 1, // selalu 1 tiket
       message: "",
       order: null,
       invoice: null,
       payment_method: "",
       payment_file: null,
       paymentMethods: [
-        "Bank Rakyat Indonesia (BRI)",
-        "Bank Mega",
-        "Bank CIMB Niaga",
-        "Bank Mandiri",
-        "Bank Negara Indonesia (BNI)",
-        "Bank Central Asia (BCA)",
-        "Bank DKI",
-        "Bank Permata",
-        "Bank Sinarmas",
-        "Bank BPD Bali",
-        "Bank NationalNobu",
-        "Superbank",
-        "SeaBank",
-        "Bank Jago",
-        "Jenius (by BTPN)",
-        "Honest",
-        "Digibank by DBS",
-        "Bank Danamon",
-        "E-Wallet",
-        "GoPay",
-        "DANA",
-        "OVO",
-        "ShopeePay",
-        "LinkAja",
-        "Netzme",
-        "Sakuku",
-        "Jenius Pay",
-        "iSaku",
-        "Doku",
-        "Virgo",
+        "Bank Rakyat Indonesia (BRI)", "Bank Mega", "Bank CIMB Niaga", "Bank Mandiri", "Bank Negara Indonesia (BNI)", "Bank Central Asia (BCA)", "Bank DKI", "Bank Permata", "Bank Sinarmas", "Bank BPD Bali", "Bank NationalNobu", "Superbank", "SeaBank", "Bank Jago", "Jenius (by BTPN)", "Honest", "Digibank by DBS", "Bank Danamon", "GoPay", "DANA", "OVO", "ShopeePay", "LinkAja", "Netzme", "Sakuku", "Jenius Pay", "iSaku", "Doku", "Virgo"
       ],
     };
   },
-
   async mounted() {
     try {
       const id = this.$route.params.id;
       const res = await axios.get(`/api/schedules/${id}`);
       this.schedule = res.data;
-      if (this.schedule && this.schedule.kuota < this.jumlah) {
-        this.jumlah = this.schedule.kuota > 0 ? 1 : 0;
-      }
+      this.jumlah = 1; // force hanya satu tiket
     } catch (error) {
       this.message = "Gagal memuat data jadwal";
     }
   },
-
   methods: {
     async pesan() {
       const token = localStorage.getItem("auth_token");
@@ -158,7 +128,7 @@ export default {
           "/api/orders",
           {
             travel_schedule_id: this.schedule.id,
-            jumlah_tiket: this.jumlah,
+            jumlah_tiket: 1, // hanya satu tiket
           },
           {
             headers: { Authorization: `Bearer ${token}` },
@@ -170,20 +140,17 @@ export default {
         this.message = error.response?.data?.message || "Gagal memesan";
       }
     },
-
     onFileChange(event) {
       const file = event.target.files[0];
       this.payment_file = file;
     },
-
     async konfirmasiPembayaran() {
       if (!this.order?.id) return;
       const token = localStorage.getItem("auth_token");
       const formData = new FormData();
       formData.append("payment_method", this.payment_method);
-      if (this.payment_file) {
-        formData.append("payment_proof", this.payment_file);
-      }
+      if (this.payment_file) formData.append("payment_proof", this.payment_file);
+        console.log(formData);
 
       try {
         await axios.post(
@@ -197,7 +164,6 @@ export default {
           }
         );
         this.message = "Pembayaran telah dikirim, tunggu konfirmasi admin.";
-        // Reset file input
         this.payment_file = null;
         if (this.$refs.fileInput) this.$refs.fileInput.value = "";
       } catch (error) {
@@ -205,7 +171,6 @@ export default {
           error.response?.data?.message || "Konfirmasi pembayaran gagal";
       }
     },
-
     async getInvoice() {
       if (!this.order?.id) return;
       const token = localStorage.getItem("auth_token");
@@ -224,3 +189,10 @@ export default {
   },
 };
 </script>
+
+<style>
+/* Style opsional, UI responsif dan clean */
+.booking-page {
+  background: linear-gradient(to bottom right, #e0e7ff, #c7d2fe, #ede9fe);
+}
+</style>

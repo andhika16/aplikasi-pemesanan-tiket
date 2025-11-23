@@ -14,11 +14,10 @@ class OrderController extends Controller
     {
         $request->validate([
             'travel_schedule_id' => 'required|exists:travel_schedules,id',
-            'jumlah_tiket' => 'required|integer|min:1'
+            'jumlah_tiket' => 'required|integer|in:1' // hanya bisa 1 tiket per booking
         ]);
 
         $schedule = TravelSchedule::find($request->travel_schedule_id);
-
         if ($schedule->kuota < $request->jumlah_tiket) {
             return response()->json(['message' => 'Kuota tidak mencukupi.'], 400);
         }
@@ -39,7 +38,7 @@ class OrderController extends Controller
         ]);
     }
 
-    // List pesanan user (penumpang)
+    // List pesanan user
     public function index()
     {
         $orders = Order::with(['schedule', 'payment'])
@@ -49,7 +48,59 @@ class OrderController extends Controller
         return $orders;
     }
 
-    // List semua pesanan (untuk admin)
+    // Edit order: ganti jadwal travel (hanya jika belum lunas!)
+    public function update(Request $request, $id)
+    {
+        $order = Order::where('user_id', Auth::id())
+            ->whereNotIn('status_pembayaran', ['completed'])
+            ->findOrFail($id);
+
+        $request->validate([
+            'travel_schedule_id' => 'required|exists:travel_schedules,id'
+        ]);
+
+        $newSchedule = TravelSchedule::find($request->travel_schedule_id);
+        if (!$newSchedule || $newSchedule->kuota < $order->jumlah_tiket) {
+            return response()->json(['message' => 'Kuota tidak mencukupi di jadwal baru.'], 400);
+        }
+
+        // Kembalikan kuota jadwal lama
+        $oldSchedule = $order->schedule;
+        if ($oldSchedule) {
+            $oldSchedule->kuota += $order->jumlah_tiket;
+            $oldSchedule->save();
+        }
+        $newSchedule->kuota -= $order->jumlah_tiket;
+        $newSchedule->save();
+
+        $order->travel_schedule_id = $newSchedule->id;
+        $order->save();
+
+        return response()->json([
+            'message' => 'Jadwal pesanan berhasil diupdate.',
+            'data' => $order
+        ]);
+    }
+
+    // Hapus pesanan (hanya jika belum lunas!)
+    public function destroy($id)
+    {
+        $order = Order::where('user_id', Auth::id())
+            ->whereNotIn('status_pembayaran', ['completed'])
+            ->findOrFail($id);
+
+        // Kembalikan kuota jadwal
+        $schedule = $order->schedule;
+        if ($schedule) {
+            $schedule->kuota += $order->jumlah_tiket;
+            $schedule->save();
+        }
+        $order->delete();
+
+        return response()->json(['message' => 'Pesanan berhasil dihapus.']);
+    }
+
+    // List semua pesanan untuk admin
     public function adminIndex()
     {
         $orders = Order::with(['user', 'schedule', 'payment'])
@@ -61,36 +112,34 @@ class OrderController extends Controller
 
     // Konfirmasi pembayaran oleh penumpang
     public function paymentConfirm(Request $request, $orderId)
-{
-    $order = Order::where('user_id', Auth::id())->findOrFail($orderId);
+    {
+        $order = Order::where('user_id', Auth::id())->findOrFail($orderId);
+        $request->validate([
+            'payment_method' => 'required|string',
+            'payment_proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048'
+        ]);
 
-    $request->validate([
-        'payment_method' => 'required|string',
-        'payment_proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
-    ]);
+        $proof = null;
+        if ($request->hasFile('payment_proof')) {
+            $proof = $request->file('payment_proof')->store('bukti-transfer', 'public');
+        }
 
-    $proof = null;
-    if ($request->hasFile('payment_proof')) {
-        $proof = $request->file('payment_proof')->store('bukti-transfer', 'public');
+        $payment = Payment::create([
+            'order_id' => $order->id,
+          
+            'metode_pembayaran' => $request->payment_method,
+            'status' => 'menunggu_konfirmasi',
+            'bukti_transfer' => $proof,
+        ]);
+
+        $order->status_pembayaran = 'menunggu_konfirmasi';
+        $order->save();
+
+        return response()->json([
+            'message' => 'Pembayaran dikirim, silakan tunggu konfirmasi admin.',
+            'data' => $payment
+        ]);
     }
-
-    $payment = Payment::create([
-        'order_id' => $order->id,
-        'amount' => $order->jumlah_tiket * $order->schedule->harga,
-        'method' => $request->payment_method,
-        'status' => 'waiting',
-        'proof' => $proof,
-    ]);
-
-    $order->status_pembayaran = 'menunggu_konfirmasi';
-    $order->save();
-
-    return response()->json([
-        'message' => 'Pembayaran dikirim, silakan tunggu konfirmasi admin.',
-        'data' => $payment
-    ]);
-}
-
 
     // Ambil invoice pesanan
     public function invoice($orderId)
@@ -114,7 +163,6 @@ class OrderController extends Controller
                 'jumlah_tiket' => $order->jumlah_tiket,
                 'total_bayar' => $order->jumlah_tiket * $order->schedule->harga,
                 'waktu_pesan' => $order->created_at,
-                // tambahkan info pembayaran jika perlu
             ]
         ]);
     }

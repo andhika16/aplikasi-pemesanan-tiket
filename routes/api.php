@@ -12,19 +12,18 @@ use App\Http\Middleware\AdminMiddleware;
 // ------------------------------
 // PUBLIC ROUTES (tanpa login)
 // ------------------------------
-
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login',    [AuthController::class, 'login']);
 
-Route::get('/schedules',       [TravelScheduleController::class, 'index']);
-Route::get('/schedules/{id}',  [TravelScheduleController::class, 'show']);
+Route::get('/schedules',         [TravelScheduleController::class, 'index']);
+Route::get('/schedules/{id}',    [TravelScheduleController::class, 'show']);
 
 // ------------------------------
 // PROTECTED ROUTES (butuh login)
 // ------------------------------
 Route::middleware('auth:sanctum')->group(function () {
 
-    // Auth
+    // AUTH
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', function (Request $request) {
         return $request->user();
@@ -35,29 +34,33 @@ Route::middleware('auth:sanctum')->group(function () {
     // --------------------------
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);
-
-    Route::post('/orders/{orderId}/payment-confirm', [OrderController::class, 'paymentConfirm']);
     Route::get('/orders/{orderId}/invoice', [OrderController::class, 'invoice']);
+    Route::post('/orders/{orderId}/payment-confirm', [OrderController::class, 'paymentConfirm']);
+
+    // OPSI EDIT & HAPUS ORDER OLEH USER
+    Route::put('/orders/{id}', [OrderController::class, 'update']);    // Edit jadwal/tiket pesanan
+    Route::delete('/orders/{id}', [OrderController::class, 'destroy']); // Hapus pesanan
 
     Route::post('/payments', [PaymentController::class, 'store']);
 
-    // --------------------------
+    // ---------------------------
     // ADMIN ROUTES
-    // --------------------------
+    // ---------------------------
     Route::prefix('admin')->middleware(AdminMiddleware::class)->group(function () {
-        // Admin Authentication/Profile
+        // Admin Profile
         Route::get('/me', function () {
             return auth()->user();
         });
-        // Statistik untuk dashboard admin
+        // Statistik dashboard
         Route::get('/stats', [AuthController::class, 'stats']);
 
         // CRUD Jadwal Travel (admin only)
+        Route::get('/schedules', [TravelScheduleController::class, 'adminIndex']); // pakai adminIndex khusus untuk laporan
         Route::post('/schedules', [TravelScheduleController::class, 'store']);
         Route::put('/schedules/{id}', [TravelScheduleController::class, 'update']);
         Route::delete('/schedules/{id}', [TravelScheduleController::class, 'destroy']);
 
-        // User Management (list dan update role pengguna)
+        // User Management
         Route::get('/users', [UserController::class, 'index']);
         Route::put('/users/{id}/role', [UserController::class, 'updateRole']);
 
