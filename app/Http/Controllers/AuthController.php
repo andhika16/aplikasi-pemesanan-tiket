@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\User;
@@ -9,7 +8,24 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    // REGISTER
+    // Data user yang sedang login
+    public function me(Request $request)
+    {
+        return $request->user();
+    }
+
+    // Statistik untuk dashboard admin
+    public function stats()
+    {
+        return [
+            'users'    => \App\Models\User::count(),
+            'travel'   => \App\Models\TravelSchedule::count(),
+            'orders'   => \App\Models\Order::count(),
+            'payments' => \App\Models\Payment::where('status', 'berhasil')->count()
+        ];
+    }
+
+    // Registrasi user baru (admin/penumpang)
     public function register(Request $request)
     {
         $request->validate([
@@ -28,11 +44,11 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Registrasi berhasil',
-            'user' => $user
+            'user'    => $user
         ]);
     }
 
-    // LOGIN
+    // Login user
     public function login(Request $request)
     {
         $request->validate([
@@ -48,20 +64,24 @@ class AuthController extends Controller
             ]);
         }
 
-        // Generate token
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Penamaan token sesuai role
+        $tokenName = $user->role === 'admin' ? 'admin_token' : 'auth_token';
+
+        // Buat token SPAtoken
+        $token = $user->createToken($tokenName)->plainTextToken;
 
         return response()->json([
             'message' => 'Login berhasil',
-            'token' => $token,
-            'user'  => $user
+            'token'   => $token,
+            'role'    => $user->role,
+            'user'    => $user
         ]);
     }
 
-    // LOGOUT
+    // Logout user
     public function logout(Request $request)
     {
-        // hapus token yang sedang dipakai
+        // Hapus token yang dipakai untuk sesi ini
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
