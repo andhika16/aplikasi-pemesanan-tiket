@@ -6,7 +6,7 @@
         <div class="flex justify-between items-center py-4">
           <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
           <div class="flex items-center gap-3">
-            <span class="text-sm text-gray-600">{{ user?.email }}</span>
+            <span class="text-md border-2 p-2 rounded-2xl text-gray-600">{{ user?.email }}</span>
             <button
               @click="handleLogout"
               class="px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition"
@@ -21,20 +21,26 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Welcome Card -->
-      <div class="bg-linear-to-r from-indigo-500 to-purple-600 rounded-2xl shadow-lg p-8 mb-8 text-white">
-        <div class="flex items-center gap-4">
-          <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-3xl font-bold mb-1">Selamat Datang, {{ user?.name }}! 👋</h2>
-            <p class="text-indigo-100">Senang bertemu kembali.</p>
-          </div>
-        </div>
-      </div>
+  <div class="bg-linear-to-r from-indigo-500 to-purple-600 rounded-2xl shadow-lg p-8 mb-8 text-white">
+  <div class="flex items-center gap-4">
+    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+      <svg class="w-8 h-8 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+    </div>
+    <div>
+      <h2 class="text-3xl font-bold mb-1">Mau pergi kemana hari ini, {{ user?.name }}! 👋</h2>
+      <p class="text-indigo-100 mb-2">Senang bertemu kembali di aplikasi pemesanan tiket kami!</p>
+      <button
+        class="bg-white text-indigo-600 font-semibold px-4 py-2 rounded-lg shadow-md hover:bg-indigo-100 transition"
+        @click="goToBooking">
+        Mulai Pesan Tiket
+      </button>
+    </div>
+  </div>
+</div>
+
 
       <!-- Filter Jadwal -->
       <div class="flex flex-col md:flex-row gap-6 mb-6">
@@ -117,7 +123,7 @@
                 <button
                   v-if="order.status_pembayaran === 'lunas'"
                   @click="showInvoice(order.id)"
-                  class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded mr-1"
+                  class=" hover:text-blue-500 text-blue-700 px-3 py-1 rounded mr-1"
                 >Cetak/Unduh Invoice</button>
                 <button
                   v-else
