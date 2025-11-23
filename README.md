@@ -1,22 +1,22 @@
 Berikut adalah versi README yang lebih rapi dan mudah dipahami untuk aplikasi pemesanan travel berbasis Laravel & Vue.js, berdasarkan praktik terbaik penulisan README di GitHub:[1][5]
 
-***
+---
 
 # Aplikasi Pemesanan Travel
 
 Sistem pemesanan tiket travel dengan backend Laravel dan frontend Vue.js + TailwindCSS.
 
-***
+---
 
 ## Sistem Persyaratan
 
-- PHP >= 8.1
-- Composer
-- PostgreSQL >= 12
-- Laravel 10.x
-- Vue 3.x
+-   PHP >= 8.1
+-   Composer
+-   PostgreSQL >= 12
+-   Laravel 10.x
+-   Vue 3.x
 
-***
+---
 
 ## Instalasi dan Menjalankan Aplikasi
 
@@ -32,6 +32,7 @@ cd <nama-folder-repo>
 ```bash
 cp .env.example .env
 ```
+
 Sesuaikan konfigurasi database pada file `.env`.
 
 ### 3. Install Dependency Laravel
@@ -69,10 +70,13 @@ npm run dev
 
 Buat akun melalui halaman register. Pastikan database berjalan terlebih dahulu.
 
-***
+---
 
+### CATATAN
 
-***
+apabila ada kendala silahkan WA: +6285231198475
+
+---
 
 README ini menggunakan struktur yang jelas, langkah-langkah spesifik, dan penjelasan singkat agar siapa saja dapat mengikuti instalasi dan setup dengan mudah.[5][1]
 
