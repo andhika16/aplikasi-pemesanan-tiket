@@ -3,14 +3,18 @@ import Dashboard from "../pages/admin/Dashboard.vue";
 import AdminUsers from "../pages/admin/AdminUsers.vue";
 import AdminJadwalTravel from "../pages/admin/AdminJadwalTravel.vue";
 import AdminOrders from "../pages/admin/AdminOrders.vue";
+import Adminlayout from "../pages/admin/Adminlayout.vue";
 
 const adminRoutes = [
 
     {
         path: "/admin",
         label: "Dashboard",
-        component: Dashboard,
+        component: Adminlayout,
         meta: { requiresAuth: true, role: "admin" },
+        children : [
+            {path : "dashboard",name :"dashboard-admin", component:Dashboard}
+        ]
     },
     {
         path: "/admin/travel",

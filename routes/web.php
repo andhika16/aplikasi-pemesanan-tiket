@@ -2,13 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
+// route '/' untuk halaman login Vue
+Route::get('/', function () {
+    return view('layouts.user'); // pastikan file ini ada dan letaknya benar
+});
 
-// Route::middleware(['auth', 'admin'])->group(function () {
-//     Route::get('/admin/dashboard', function () {
-//         return "Dashboard Admin";
-//     });
-// });
-
-Route::get('/{any}', function () {
-    return view('utama');
-})->where('any', '^(?!api).*$');
