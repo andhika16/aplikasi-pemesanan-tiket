@@ -195,10 +195,21 @@
 </template>
 
 <script>
-import axios from 'axios'
-import jsPDF from 'jspdf'
+import jsPDF from 'jspdf';
+import authService from '../../services/authService';
+import scheduleService from '../../services/scheduleService';
+import orderService from '../../services/orderService';
+import BaseButton from '../../components/ui/BaseButton.vue';
+import BaseModal from '../../components/ui/BaseModal.vue';
+import LoadingSpinner from '../../components/ui/LoadingSpinner.vue';
+import { formatDate, formatCurrency } from '../../utils/formatters';
 
 export default {
+  components: {
+    BaseButton,
+    BaseModal,
+    LoadingSpinner,
+  },
   data() {
     return {
       schedules: [],
@@ -209,7 +220,7 @@ export default {
       invoiceModal: false,
       parsedInvoice: {},
       editOrder: null,
-    }
+    };
   },
   computed: {
     filteredSchedules() {
@@ -225,57 +236,56 @@ export default {
     },
   },
   async mounted() {
-    this.loading = true;
-    try {
-      const token = localStorage.getItem('auth_token');
-      const userRes = await axios.get('/api/me', { headers: { Authorization: `Bearer ${token}` } });
-      this.user = userRes.data;
-      const schedRes = await axios.get("/api/schedules");
-      this.schedules = schedRes.data;
-      const ordersRes = await axios.get("/api/orders", { headers: { Authorization: `Bearer ${token}` } });
-      this.orders = ordersRes.data;
-    } catch (err) {
-      if (err.response?.status === 401) {
-        localStorage.removeItem('auth_token');
-        window.location.href = '/login';
-      }
-    } finally {
-      this.loading = false;
-    }
+    await this.loadData();
   },
   methods: {
-    handleLogout() {
-      const token = localStorage.getItem('auth_token');
-      axios.post('/api/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).finally(() => {
-        localStorage.removeItem('auth_token');
-        window.location.href = '/login';
-      });
+    async loadData() {
+      this.loading = true;
+      try {
+        // Use services instead of direct axios calls
+        this.user = await authService.getCurrentUser();
+        this.schedules = await scheduleService.getSchedules();
+        this.orders = await orderService.getOrders();
+      } catch (err) {
+        console.error('Error loading data:', err);
+        if (err.response?.status === 401) {
+          this.$router.push('/login');
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
+    async handleLogout() {
+      try {
+        await authService.logout();
+        this.$router.push('/login');
+      } catch (error) {
+        console.error('Logout error:', error);
+        // Force logout even if API call fails
+        authService.clearAuthData();
+        this.$router.push('/login');
+      }
     },
     formatDate(date) {
-      return new Date(date).toLocaleDateString("id-ID", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
+      return formatDate(date);
     },
     formatRupiah(num) {
-      return num ? num.toLocaleString('id-ID') : "000";
+      return formatCurrency(num, false);
     },
     resetFilter() {
       this.filters.tujuan = "";
       this.filters.tanggal = "";
     },
     goBooking(id) {
-      window.location.href = `/booking/${id}`;
+      this.$router.push(`/booking/${id}`);
     },
     async showInvoice(orderId) {
       try {
-        const token = localStorage.getItem('auth_token');
-        const res = await axios.get(`/api/orders/${orderId}/invoice`, { headers: { Authorization: `Bearer ${token}` } });
-        this.parsedInvoice = res.data.invoice;
+        const res = await orderService.getInvoice(orderId);
+        this.parsedInvoice = res.invoice;
         this.invoiceModal = true;
-      } catch {
+      } catch (error) {
+        console.error('Error fetching invoice:', error);
         this.invoiceModal = false;
         alert("Invoice hanya tersedia untuk pesanan yang sudah lunas.");
       }
@@ -327,39 +337,38 @@ export default {
     },
     async submitEditOrder() {
       try {
-        const token = localStorage.getItem('auth_token');
-        await axios.put(`/api/orders/${this.editOrder.id}`, {
+        await orderService.updateOrder(this.editOrder.id, {
           travel_schedule_id: this.editOrder.travel_schedule_id
-        }, { headers: { Authorization: `Bearer ${token}` } });
+        });
         this.editOrder = null;
-        await this.fetchOrders();
+        await this.loadData();
         alert("Jadwal tiket berhasil diupdate!");
-      } catch (e) {
-        alert(e.response?.data?.message || "Gagal update jadwal tiket!");
+      } catch (error) {
+        console.error('Error updating order:', error);
+        alert(error.response?.data?.message || "Gagal update jadwal tiket!");
       }
     },
     async fetchOrders() {
       try {
-        const token = localStorage.getItem('auth_token');
-        const res = await axios.get("/api/orders", { headers: { Authorization: `Bearer ${token}` } });
-        this.orders = res.data;
-      } catch {
+        this.orders = await orderService.getOrders();
+      } catch (error) {
+        console.error('Error fetching orders:', error);
         this.orders = [];
       }
     },
     async deleteOrder(orderId) {
       if (!confirm("Yakin ingin menghapus tiket?")) return;
       try {
-        const token = localStorage.getItem('auth_token');
-        await axios.delete(`/api/orders/${orderId}`, { headers: { Authorization: `Bearer ${token}` } });
-        await this.fetchOrders();
+        await orderService.deleteOrder(orderId);
+        await this.loadData();
         alert("Tiket berhasil dihapus!");
-      } catch (e) {
-        alert(e.response?.data?.message || "Gagal hapus tiket!");
+      } catch (error) {
+        console.error('Error deleting order:', error);
+        alert(error.response?.data?.message || "Gagal hapus tiket!");
       }
     },
   }
-}
+};
 </script>
 
 <style scoped>

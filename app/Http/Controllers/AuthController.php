@@ -2,90 +2,144 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    // Data user yang sedang login
-    public function me(Request $request)
+    protected AuthService $authService;
+
+    public function __construct(AuthService $authService)
     {
-        return $request->user();
+        $this->authService = $authService;
     }
 
-    // Statistik untuk dashboard admin
-    public function stats()
+    /**
+     * Get current authenticated user
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function me(Request $request): JsonResponse
     {
-        return [
-            'users'    => \App\Models\User::count(),
-            'travel'   => \App\Models\TravelSchedule::count(),
-            'orders'   => \App\Models\Order::count(),
-            'payments' => \App\Models\Payment::where('status', 'berhasil')->count()
-        ];
+        return response()->json($request->user());
     }
 
-    // Registrasi user baru (admin/penumpang)
-    public function register(Request $request)
+    /**
+     * Get statistics for admin dashboard
+     *
+     * @return JsonResponse
+     */
+    public function stats(): JsonResponse
     {
-        $request->validate([
-            'name'     => 'required',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
-            'role'     => 'in:admin,penumpang'
-        ]);
-
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => $request->role ?? 'penumpang'
-        ]);
-
-        return response()->json([
-            'message' => 'Registrasi berhasil',
-            'user'    => $user
-        ]);
+        try {
+            $stats = $this->authService->getStats();
+            return response()->json($stats);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal mengambil statistik',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
-    // Login user
-    public function login(Request $request)
+    /**
+     * Register new user
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function register(Request $request): JsonResponse
     {
-        $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required'
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => 'nullable|in:admin,penumpang'
         ]);
 
-        $user = User::where('email', $request->email)->first();
-
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['Email atau password salah'],
-            ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        // Penamaan token sesuai role
-        $tokenName = $user->role === 'admin' ? 'admin_token' : 'auth_token';
+        try {
+            $user = $this->authService->register($request->all());
 
-        // Buat token SPAtoken
-        $token = $user->createToken($tokenName)->plainTextToken;
-
-        return response()->json([
-            'message' => 'Login berhasil',
-            'token'   => $token,
-            'role'    => $user->role,
-            'user'    => $user
-        ]);
+            return response()->json([
+                'message' => 'Registrasi berhasil',
+                'user' => $user
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Registrasi gagal',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
-    // Logout user
-    public function logout(Request $request)
+    /**
+     * Login user
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function login(Request $request): JsonResponse
     {
-        // Hapus token yang dipakai untuk sesi ini
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json([
-            'message' => 'Logout berhasil.'
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+            'password' => 'required|string'
         ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $result = $this->authService->login($request->only('email', 'password'));
+
+            return response()->json($result, 200);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Login gagal',
+                'errors' => $e->errors()
+            ], 401);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat login',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Logout user
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        try {
+            $this->authService->logout($request->user());
+
+            return response()->json([
+                'message' => 'Logout berhasil'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Logout gagal',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }
+

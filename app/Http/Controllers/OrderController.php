@@ -2,165 +2,214 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\TravelSchedule;
-use App\Models\Payment;
+use App\Services\OrderService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class OrderController extends Controller
 {
-    // Booking tiket oleh user
-    public function store(Request $request)
+    protected OrderService $orderService;
+    protected PaymentService $paymentService;
+
+    public function __construct(OrderService $orderService, PaymentService $paymentService)
     {
-        $request->validate([
+        $this->orderService = $orderService;
+        $this->paymentService = $paymentService;
+    }
+
+    /**
+     * Get user's orders
+     *
+     * @return JsonResponse
+     */
+    public function index(): JsonResponse
+    {
+        try {
+            $orders = $this->orderService->getUserOrders(Auth::user());
+            return response()->json($orders);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal mengambil data pesanan',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Create new order
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
             'travel_schedule_id' => 'required|exists:travel_schedules,id',
-            'jumlah_tiket' => 'required|integer|in:1' // hanya bisa 1 tiket per booking
+            'jumlah_tiket' => 'required|integer|min:1'
         ]);
 
-        $schedule = TravelSchedule::find($request->travel_schedule_id);
-        if ($schedule->kuota < $request->jumlah_tiket) {
-            return response()->json(['message' => 'Kuota tidak mencukupi.'], 400);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        $schedule->kuota -= $request->jumlah_tiket;
-        $schedule->save();
+        try {
+            $order = $this->orderService->createOrder(Auth::user(), $request->all());
 
-        $order = Order::create([
-            'user_id' => Auth::id(),
-            'travel_schedule_id' => $schedule->id,
-            'jumlah_tiket' => $request->jumlah_tiket,
-            'status_pembayaran' => 'pending'
-        ]);
-
-        return response()->json([
-            'message' => 'Pemesanan berhasil',
-            'data' => $order
-        ]);
+            return response()->json([
+                'message' => 'Pemesanan berhasil',
+                'data' => $order
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 400);
+        }
     }
 
-    // List pesanan user
-    public function index()
+    /**
+     * Update order schedule
+     *
+     * @param Request $request
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function update(Request $request, int $id): JsonResponse
     {
-        $orders = Order::with(['schedule', 'payment'])
-            ->where('user_id', Auth::id())
-            ->get();
-
-        return $orders;
-    }
-
-    // Edit order: ganti jadwal travel (hanya jika belum lunas!)
-    public function update(Request $request, $id)
-    {
-        $order = Order::where('user_id', Auth::id())
-            ->whereNotIn('status_pembayaran', ['completed'])
-            ->findOrFail($id);
-
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'travel_schedule_id' => 'required|exists:travel_schedules,id'
         ]);
 
-        $newSchedule = TravelSchedule::find($request->travel_schedule_id);
-        if (!$newSchedule || $newSchedule->kuota < $order->jumlah_tiket) {
-            return response()->json(['message' => 'Kuota tidak mencukupi di jadwal baru.'], 400);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        // Kembalikan kuota jadwal lama
-        $oldSchedule = $order->schedule;
-        if ($oldSchedule) {
-            $oldSchedule->kuota += $order->jumlah_tiket;
-            $oldSchedule->save();
+        try {
+            $order = Order::where('user_id', Auth::id())->findOrFail($id);
+            $updatedOrder = $this->orderService->updateOrder($order, $request->all());
+
+            return response()->json([
+                'message' => 'Jadwal pesanan berhasil diupdate',
+                'data' => $updatedOrder
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 400);
         }
-        $newSchedule->kuota -= $order->jumlah_tiket;
-        $newSchedule->save();
-
-        $order->travel_schedule_id = $newSchedule->id;
-        $order->save();
-
-        return response()->json([
-            'message' => 'Jadwal pesanan berhasil diupdate.',
-            'data' => $order
-        ]);
     }
 
-    // Hapus pesanan (hanya jika belum lunas!)
-    public function destroy($id)
+    /**
+     * Delete order
+     *
+     * @param int $id
+     * @return JsonResponse
+     */
+    public function destroy(int $id): JsonResponse
     {
-        $order = Order::where('user_id', Auth::id())
-            ->whereNotIn('status_pembayaran', ['completed'])
-            ->findOrFail($id);
+        try {
+            $order = Order::where('user_id', Auth::id())->findOrFail($id);
+            $this->orderService->deleteOrder($order);
 
-        // Kembalikan kuota jadwal
-        $schedule = $order->schedule;
-        if ($schedule) {
-            $schedule->kuota += $order->jumlah_tiket;
-            $schedule->save();
+            return response()->json([
+                'message' => 'Pesanan berhasil dihapus'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 400);
         }
-        $order->delete();
-
-        return response()->json(['message' => 'Pesanan berhasil dihapus.']);
     }
 
-    // List semua pesanan untuk admin
-    public function adminIndex()
+    /**
+     * Get all orders (admin only)
+     *
+     * @return JsonResponse
+     */
+    public function adminIndex(): JsonResponse
     {
-        $orders = Order::with(['user', 'schedule', 'payment'])
-            ->orderByDesc('id')
-            ->get();
-
-        return $orders;
+        try {
+            $orders = $this->orderService->getAllOrders();
+            return response()->json($orders);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal mengambil data pesanan',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
-    // Konfirmasi pembayaran oleh penumpang
-    public function paymentConfirm(Request $request, $orderId)
+    /**
+     * Submit payment confirmation
+     *
+     * @param Request $request
+     * @param int $orderId
+     * @return JsonResponse
+     */
+    public function paymentConfirm(Request $request, int $orderId): JsonResponse
     {
-        $order = Order::where('user_id', Auth::id())->findOrFail($orderId);
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'payment_method' => 'required|string',
             'payment_proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048'
         ]);
 
-        $proof = null;
-        if ($request->hasFile('payment_proof')) {
-            $proof = $request->file('payment_proof')->store('bukti-transfer', 'public');
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        $payment = Payment::create([
-            'order_id' => $order->id,
+        try {
+            $order = Order::where('user_id', Auth::id())->findOrFail($orderId);
+            $payment = $this->paymentService->submitPayment($order, $request->all());
 
-            'metode_pembayaran' => $request->payment_method,
-            'status' => 'menunggu_konfirmasi',
-            'bukti_transfer' => $proof,
-        ]);
-
-        $order->status_pembayaran = 'menunggu_konfirmasi';
-        $order->save();
-
-        return response()->json([
-            'message' => 'Pembayaran dikirim, silakan tunggu konfirmasi admin.',
-            'data' => $payment
-        ]);
+            return response()->json([
+                'message' => 'Pembayaran dikirim, silakan tunggu konfirmasi admin',
+                'data' => $payment
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 400);
+        }
     }
 
-    // Ambil invoice pesanan
-    // di OrderController.php
-public function invoice($orderId)
-{
-    $order = Order::with(['payment', 'schedule', 'user'])->findOrFail($orderId);
-    // Contoh data invoice sederhana
-    $invoice = [
-        'No. Invoice' => 'INV-' . str_pad($order->id, 5, '0', STR_PAD_LEFT),
-        'Nama Pemesan' => $order->user->name,
-        'Email' => $order->user->email,
-        'Tujuan' => $order->schedule->tujuan,
-        'Tanggal Berangkat' => $order->schedule->tanggal_berangkat,
-        'Jam Berangkat' => $order->schedule->jam_berangkat,
-        'Jumlah Tiket' => $order->jumlah_tiket,
-        'Metode Pembayaran' => optional($order->payment)->metode_pembayaran ?? '-',
-        'Status Pembayaran' => $order->status_pembayaran,
-        'Harga Tiket' => 'Rp ' . number_format($order->schedule->harga, 0, ',', '.'),
-        'Total Bayar' => 'Rp ' . number_format($order->jumlah_tiket * $order->schedule->harga, 0, ',', '.')
-    ];
-    return response()->json(['invoice' => $invoice]);
+    /**
+     * Get order invoice
+     *
+     * @param int $orderId
+     * @return JsonResponse
+     */
+    public function invoice(int $orderId): JsonResponse
+    {
+        try {
+            $order = Order::findOrFail($orderId);
+            
+            // Check if user owns this order or is admin
+            if ($order->user_id !== Auth::id() && !Auth::user()->role === 'admin') {
+                return response()->json([
+                    'message' => 'Akses ditolak'
+                ], 403);
+            }
+
+            $invoice = $this->orderService->generateInvoice($order);
+
+            return response()->json(['invoice' => $invoice]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal mengambil invoice',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
 
-}
