@@ -6,6 +6,8 @@
 
 </head>
 <body>
+
+
     <div id="app"></div> <!-- Vue akan di-mount di sini -->
     @vite(['resources/js/app.js'])
 </body>
